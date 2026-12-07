@@ -8,7 +8,6 @@ import type { CourseGroupSummary, GroupCoursePeer } from "@/lib/supabaseGroups";
 const peers: GroupCoursePeer[] = [
   {
     profile_id: "ungrouped",
-    student_id: null,
     display_name: "First Student",
     major: null,
     year: 1,
@@ -18,7 +17,6 @@ const peers: GroupCoursePeer[] = [
   },
   {
     profile_id: "grouped",
-    student_id: null,
     display_name: "Second Student",
     major: null,
     year: 2,

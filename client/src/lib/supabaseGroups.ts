@@ -11,7 +11,6 @@ import {
 
 export interface GroupCoursePeer {
   profile_id: string;
-  student_id: string | null;
   display_name: string;
   major: string | null;
   year: number;
@@ -119,13 +118,9 @@ export function mapGroupCoursePeers(value: unknown): GroupCoursePeer[] {
     if (!Number.isInteger(year) || year < 1 || year > 12) {
       throw new Error("The coursemate list contains an invalid study year.");
     }
-    const rawStudentId = candidate.student_id;
     const rawMajor = candidate.major;
     const rawBio = candidate.bio;
     const rawSkills = candidate.skills;
-    if (rawStudentId !== null && typeof rawStudentId !== "string") {
-      throw new Error("The coursemate list contains an invalid student ID.");
-    }
     if (rawMajor !== null && typeof rawMajor !== "string") {
       throw new Error("The coursemate list contains an invalid major.");
     }
@@ -135,7 +130,6 @@ export function mapGroupCoursePeers(value: unknown): GroupCoursePeer[] {
 
     return {
       profile_id: requiredString(candidate, "profile_id"),
-      student_id: rawStudentId,
       display_name: requiredString(candidate, "display_name"),
       major: rawMajor,
       year,

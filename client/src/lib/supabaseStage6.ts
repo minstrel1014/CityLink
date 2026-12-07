@@ -101,6 +101,10 @@ export interface UngroupedCoursemateCursor {
   profileId: string;
 }
 
+/** Raised when the narrow coursemate RPC returns no matching profile row. */
+export const COURSEMATE_PROFILE_UNAVAILABLE =
+  "This coursemate profile is no longer available.";
+
 export interface CoursemateProfile {
   profileId: string;
   displayName: string;
@@ -768,7 +772,7 @@ export async function getCurrentTermGroupMemberProfile(
     })
   );
   if (profiles.length !== 1 || profiles[0].profileId !== profileId) {
-    throw new Error("This coursemate profile is no longer available.");
+    throw new Error(COURSEMATE_PROFILE_UNAVAILABLE);
   }
   return profiles[0];
 }
@@ -1125,6 +1129,6 @@ export async function getCurrentTermCoursemateProfile(
     })
   );
   if (profiles.length !== 1 || profiles[0].profileId !== profileId)
-    throw new Error("This coursemate profile is no longer available.");
+    throw new Error(COURSEMATE_PROFILE_UNAVAILABLE);
   return profiles[0];
 }
