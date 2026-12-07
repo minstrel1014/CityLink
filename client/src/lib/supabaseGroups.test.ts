@@ -9,7 +9,9 @@ import {
 } from "@/lib/supabaseGroups";
 
 describe("group workflow Supabase response mapping", () => {
-  it("maps the authorized course-roster RPC response", () => {
+  it("maps the authorized course-roster RPC response without carrying the student ID", () => {
+    // The legacy roster RPC still returns student_id; the client must drop it so
+    // no peer view can render or search by a fellow student's identifier.
     expect(
       mapGroupCoursePeers([
         {
@@ -26,7 +28,6 @@ describe("group workflow Supabase response mapping", () => {
     ).toEqual([
       {
         profile_id: "peer-1",
-        student_id: "s1234567",
         display_name: "Avery Chan",
         major: "Information Systems",
         year: 2,

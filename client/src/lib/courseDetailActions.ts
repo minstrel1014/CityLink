@@ -79,7 +79,7 @@ export function filterCoursePeers(
     )
       return false;
     if (!query) return true;
-    return [peer.display_name, peer.student_id ?? "", peer.major ?? ""]
+    return [peer.display_name, peer.major ?? ""]
       .join(" ")
       .toLocaleLowerCase()
       .includes(query);

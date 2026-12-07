@@ -174,7 +174,6 @@ describe("two-view course detail helpers", () => {
     const peers: GroupCoursePeer[] = [
       {
         profile_id: "peer-1",
-        student_id: null,
         display_name: "Avery Chan",
         major: null,
         year: 2,
@@ -184,7 +183,6 @@ describe("two-view course detail helpers", () => {
       },
       {
         profile_id: "peer-2",
-        student_id: null,
         display_name: "Blair Lam",
         major: null,
         year: 3,
@@ -213,7 +211,6 @@ describe("two-view course detail helpers", () => {
     const peers: GroupCoursePeer[] = [
       {
         profile_id: "one",
-        student_id: "ST01",
         display_name: "Avery",
         major: "Business",
         year: 1,
@@ -223,7 +220,6 @@ describe("two-view course detail helpers", () => {
       },
       {
         profile_id: "two",
-        student_id: "ST02",
         display_name: "Blair",
         major: "Computing",
         year: 2,
@@ -233,7 +229,6 @@ describe("two-view course detail helpers", () => {
       },
       {
         profile_id: "three",
-        student_id: null,
         display_name: "Casey",
         major: null,
         year: 3,
@@ -246,8 +241,12 @@ describe("two-view course detail helpers", () => {
     expect(
       filterCoursePeers(peers, "", "all", noGroups).map(p => p.profile_id)
     ).toEqual(["one", "two", "three"]);
+    // A student ID is not a search key: the client no longer carries the field.
     expect(
       filterCoursePeers(peers, "st02", "all", noGroups).map(p => p.profile_id)
+    ).toEqual([]);
+    expect(
+      filterCoursePeers(peers, "blair", "all", noGroups).map(p => p.profile_id)
     ).toEqual(["two"]);
     expect(
       filterCoursePeers(peers, "business", "considering", noGroups).map(
@@ -266,7 +265,6 @@ describe("two-view course detail helpers", () => {
     ).flatMap(status =>
       [true, false].map(grouped => ({
         profile_id: `${status}-${grouped ? "grouped" : "ungrouped"}`,
-        student_id: null,
         display_name: status,
         major: null,
         year: 1,

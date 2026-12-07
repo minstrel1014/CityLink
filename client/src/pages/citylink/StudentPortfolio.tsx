@@ -7,20 +7,22 @@ import {
   getCourseDirectoryErrorMessage,
   loadCourseDirectory,
 } from "@/lib/supabaseCourses";
+import { getGroupWorkflowErrorMessage } from "@/lib/supabaseGroups";
+import { getCurrentTermCoursemateProfile } from "@/lib/supabaseStage6";
 import {
-  getGroupWorkflowErrorMessage,
-  listCourseGroupPeers,
-  type GroupCoursePeer,
-} from "@/lib/supabaseGroups";
+  isProfileUnavailable,
+  toPortfolioView,
+  type PortfolioView,
+} from "@/lib/coursematePortfolio";
 import { supabaseClient } from "@/lib/supabaseClient";
-import { CourseIcon, EmptyState, Status } from "@/components/citylink/Shared";
+import { CourseIcon, EmptyState } from "@/components/citylink/Shared";
 import "./CourseDetail.css";
 
 type PortfolioData = {
   userId: string;
   course: Awaited<ReturnType<typeof loadCourseDirectory>>["courses"][number];
   enrolled: boolean;
-  peer: GroupCoursePeer | null;
+  profile: PortfolioView | null;
 };
 
 export default function StudentPortfolio({
@@ -70,14 +72,32 @@ export default function StudentPortfolio({
           return;
         }
         if (!directory.enrolledCourseIds.includes(courseId)) {
-          setData({ userId, course, enrolled: false, peer: null });
+          setData({ userId, course, enrolled: false, profile: null });
           setLoading(false);
           return;
         }
-        const peers = await listCourseGroupPeers(userId, courseId);
-        if (!isCurrent()) return;
-        const peer = peers.find(item => item.profile_id === studentId) ?? null;
-        setData({ userId, course, enrolled: true, peer });
+        try {
+          const profile = await getCurrentTermCoursemateProfile(
+            userId,
+            courseId,
+            studentId
+          );
+          if (!isCurrent()) return;
+          setData({
+            userId,
+            course,
+            enrolled: true,
+            profile: toPortfolioView(profile),
+          });
+        } catch (reason) {
+          if (!isCurrent()) return;
+          if (isProfileUnavailable(reason)) {
+            setData({ userId, course, enrolled: true, profile: null });
+          } else {
+            setData(null);
+            setError(getGroupWorkflowErrorMessage(reason));
+          }
+        }
         setLoading(false);
       })
       .catch(reason => {
@@ -161,7 +181,7 @@ export default function StudentPortfolio({
             </button>
           </EmptyState>
         )}
-        {!loading && !error && ownData && !ownData.peer && (
+        {!loading && !error && ownData && !ownData.profile && (
           <EmptyState
             title={
               ownData.enrolled
@@ -182,7 +202,7 @@ export default function StudentPortfolio({
             </Link>
           </EmptyState>
         )}
-        {!loading && !error && ownData?.peer && (
+        {!loading && !error && ownData?.profile && (
           <>
             <div className="course-page-heading">
               <CourseIcon course={ownData.course} size={28} />
@@ -190,14 +210,14 @@ export default function StudentPortfolio({
                 <p className="eyebrow">
                   {ownData.course.code} · STUDENT PORTFOLIO
                 </p>
-                <h1>{ownData.peer.display_name}</h1>
+                <h1>{ownData.profile.displayName}</h1>
                 <p>{ownData.course.title}</p>
               </div>
             </div>
             <article className="student-portfolio-card">
               <div className="student-portfolio-top">
                 <span className="student-portfolio-avatar" aria-hidden="true">
-                  {ownData.peer.display_name
+                  {ownData.profile.displayName
                     .trim()
                     .split(/\s+/)
                     .slice(0, 2)
@@ -205,45 +225,32 @@ export default function StudentPortfolio({
                     .join("") || "?"}
                 </span>
                 <div>
-                  <h2>{ownData.peer.display_name}</h2>
+                  <h2>{ownData.profile.displayName}</h2>
                   <p>
-                    {ownData.peer.major || "Major not provided"} · Year{" "}
-                    {ownData.peer.year}
+                    {ownData.profile.major || "Major not provided"} · Year{" "}
+                    {ownData.profile.year}
                   </p>
-                  <Status status={ownData.peer.status} />
                 </div>
               </div>
               <dl className="student-portfolio-details">
-                <div>
-                  <dt>Student ID</dt>
-                  <dd>{ownData.peer.student_id || "Not provided"}</dd>
-                </div>
                 <div>
                   <dt>Course</dt>
                   <dd>
                     {ownData.course.code} · {ownData.course.title}
                   </dd>
                 </div>
-                <div>
-                  <dt>Availability</dt>
-                  <dd>
-                    {ownData.peer.status === "open"
-                      ? "Looking for a group"
-                      : ownData.peer.status === "considering"
-                        ? "Open to invitations"
-                        : "Group formed"}
-                  </dd>
-                </div>
               </dl>
               <section>
                 <h3>About</h3>
-                <p>{ownData.peer.bio || "No biography has been provided."}</p>
+                <p>
+                  {ownData.profile.bio || "No biography has been provided."}
+                </p>
               </section>
               <section>
                 <h3>Skills</h3>
-                {ownData.peer.skills.length ? (
+                {ownData.profile.skills.length ? (
                   <div className="skill-tags">
-                    {ownData.peer.skills.map(skill => (
+                    {ownData.profile.skills.map(skill => (
                       <span key={skill}>{skill}</span>
                     ))}
                   </div>
@@ -253,9 +260,10 @@ export default function StudentPortfolio({
               </section>
             </article>
             <p className="data-footnote">
-              Only fields returned by the authenticated Test coursemate RPC are
-              shown. No portfolio artifacts or private group workflow details
-              are exposed here.
+              Only the approved coursemate profile fields are shown: display
+              name, major, year, bio and skills for the shared course. Student
+              ID, account status and private group records are not part of this
+              contract and are never rendered here.
             </p>
           </>
         )}

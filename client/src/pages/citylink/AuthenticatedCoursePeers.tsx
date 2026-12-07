@@ -773,9 +773,6 @@ function CoursePeersView({
               {peer.major || "Major not provided"} <span>·</span> Year{" "}
               {peer.year}
             </p>
-            {!embedded && (
-              <small>{peer.student_id || "Student ID not provided"}</small>
-            )}
           </div>
         </Link>
         <div className="classmate-detail">
